@@ -12,7 +12,8 @@ export default function ProLogin() {
     const navigate = useNavigate();
 
     useEffect(() => {
-        if (!isPending && session?.user) {
+        const user = session?.user as any;
+        if (!isPending && user) {
             navigate('/dashboard', { replace: true });
         }
     }, [session, isPending, navigate]);
