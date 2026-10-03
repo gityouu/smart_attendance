@@ -23,3 +23,8 @@ export interface ResetPasswordResponse {
     success: boolean;
     message: string;
 }
+
+export interface CompleteFirstPasswordChangeResponse {
+    success: boolean;
+    message: string;
+}
