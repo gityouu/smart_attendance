@@ -21,6 +21,7 @@ export interface CreateSessionPayload {
     ad_hoc_email?: string;
     duration_minutes?: number;
     tier?: OrganizationTier;
+    audience?: AudienceType;
     host_hardware_uuid?: string;
     gps_enabled?: boolean;
     center_lat?: number | null;
@@ -60,6 +61,7 @@ export interface ExtendedQRCodeProps {
     durationMinutes?: number;
     tier?: OrganizationTier;
     audience?: AudienceType;
+    hideActions?: boolean;
     onSessionExpired?: () => void;
     onOpenDashboard?: () => void;
 }
