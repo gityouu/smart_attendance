@@ -1,7 +1,9 @@
 import { CreateSessionPayload, CreateSessionResponse } from '../types/attendance';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+
 export async function createSessionApi(payload: CreateSessionPayload): Promise<CreateSessionResponse> {
-    const response = await fetch('/api/sessions', {
+    const response = await fetch(`${API_BASE_URL}/sessions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -31,7 +33,7 @@ export async function createSessionApi(payload: CreateSessionPayload): Promise<C
  * Throws with status 403/404 if the session has expired or concluded.
  */
 export async function refreshSessionTokenApi(sessionId: string): Promise<string> {
-    const response = await fetch(`/api/sessions/${sessionId}/token`);
+    const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}/token`);
 
     if (response.status === 403 || response.status === 404) {
         const error = new Error('Session has concluded or expired.') as Error & { status?: number };
