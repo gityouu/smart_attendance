@@ -1,4 +1,5 @@
-import { ResetPasswordResponse, SendResetCodeResponse, VerifyResetCodeResponse } from "../types/proLogin";
+import { CompleteFirstPasswordChangeResponse, ResetPasswordResponse, SendResetCodeResponse, VerifyResetCodeResponse }
+    from "../types/proLogin";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -66,6 +67,30 @@ export async function resetPasswordWithTokenApi(
 
     if (!response.ok || !data.success) {
         throw new Error(data.message || 'Failed to reset password.');
+    }
+
+    return data;
+}
+
+
+/**
+ * Updates the temporary password for a newly provisioned Pro host account.
+ */
+export async function completeFirstPasswordChangeApi(
+    newPassword: string
+): Promise<CompleteFirstPasswordChangeResponse> {
+    const response = await fetch(`${API_BASE_URL}/password/complete-first-password-change`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ newPassword }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Could not update password.');
     }
 
     return data;
