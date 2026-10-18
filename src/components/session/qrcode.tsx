@@ -2,16 +2,23 @@ import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { ExtendedQRCodeProps } from "../../types/attendance";
-import { endSessionApi, refreshSessionTokenApi } from "../../api/sessionApi";
+import { refreshSessionTokenApi } from "../../api/sessionApi";
+import { useQR } from "../../hooks/sessionHooks";
 
 export default function QRCode({ sessionId, initialToken, rotationIntervalSeconds = 30, durationMinutes = 5,
                                    tier = 'free', onOpenDashboard, onSessionExpired, audience = 'school',
-                               }: ExtendedQRCodeProps) {
+                                   hideActions = false }: ExtendedQRCodeProps) {
     const [currentToken, setCurrentToken] = useState<string>(initialToken || '');
     const [, setSecondsRemaining] = useState<number>(rotationIntervalSeconds);
     const [isExpanded, setIsExpanded] = useState<boolean>(false);
     const [isExpired, setIsExpired] = useState<boolean>(false);
-    const [isEnding, setIsEnding] = useState<boolean>(false);
+
+    const {
+        isEnding,
+        setIsEnding,
+        handleDashboardClick,
+        handleEndSession
+    } = useQR({onOpenDashboard, onSessionExpired, sessionId, tier});
 
     // Track elapsed time for duration milestone toasts
     const hasWarnedRef = useRef<boolean>(false);
@@ -84,49 +91,6 @@ export default function QRCode({ sessionId, initialToken, rotationIntervalSecond
 
         return () => clearInterval(timer);
     }, [sessionId, rotationIntervalSeconds, isExpired, durationMinutes, onSessionExpired]);
-
-    const handleDashboardClick = () => {
-        if (tier === 'free') {
-            toast.info('Pro Feature', {
-                description: 'Live check-in dashboards are available on the Pro tier. Your full attendance CSV report ' +
-                    'will be emailed once this session concludes.',
-                action: {
-                    label: 'View Plans',
-                    onClick: () => (window.location.href = '/pricing'),
-                },
-                duration: 8000,
-            });
-            return;
-        }
-
-        if (onOpenDashboard) {
-            onOpenDashboard();
-        }
-    };
-
-    const handleEndSession = async () => {
-        if (!sessionId || isEnding) return;
-
-        setIsEnding(true);
-        try {
-            await endSessionApi(sessionId);
-            toast.success('Session Ended', {
-                description: 'Attendance report has been emailed to the host.',
-            });
-
-            // Notify parent to reset QR and trigger host cooldown
-            if (onSessionExpired) {
-                onSessionExpired();
-            }
-        } catch (err: unknown) {
-            const apiError = err as Error;
-            toast.error('Error ending session', {
-                description: apiError.message || 'Could not end session.',
-            });
-        } finally {
-            setIsEnding(false);
-        }
-    };
 
     const origin = window.location.origin;
     const tokenParamKey = audience === 'corporate' ? 'tc' : 'ts';
@@ -213,36 +177,37 @@ export default function QRCode({ sessionId, initialToken, rotationIntervalSecond
                             </div>
                         )}
 
-                        <div className="flex flex-col items-center gap-2 pt-1">
-                            {/* Live Dashboard Button with Pro Lock Badge */}
-                            <button
-                                type="button"
-                                onClick={handleDashboardClick}
-                                className="group relative px-6 py-2.5 bg-neutral-900 dark:bg-neutral-800 text-white rounded-full font-bold flex items-center space-x-2 mx-auto hover:bg-neutral-800 dark:hover:bg-neutral-700 active:scale-95 transition-all shadow-md"
-                            >
-                                <span>Open Live Dashboard</span>
+                        {!hideActions && (
+                            <div className="flex flex-col items-center gap-2 pt-1">
+                                {/* Live Dashboard Button with Pro Lock Badge */}
+                                <button
+                                    type="button"
+                                    onClick={handleDashboardClick}
+                                    className="group relative px-6 py-2.5 bg-neutral-900 dark:bg-neutral-800 text-white rounded-full font-bold flex items-center space-x-2 mx-auto hover:bg-neutral-800 dark:hover:bg-neutral-700 active:scale-95 transition-all shadow-md"
+                                >
+                                    <span>Open Live Dashboard</span>
+                                    {tier === 'free' ? (
+                                        <span className="ml-1.5 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider bg-amber-400 text-neutral-900 rounded-full flex items-center gap-1 shadow-xs">
+            <span className="material-symbols-outlined text-[12px]">lock</span>
+            PRO
+          </span>
+                                    ) : (
+                                        <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                                    )}
+                                </button>
 
-                                {tier === 'free' ? (
-                                    <span className="ml-1.5 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider bg-amber-400 text-neutral-900 rounded-full flex items-center gap-1 shadow-xs">
-                                        <span className="material-symbols-outlined text-[12px]">lock</span>
-                                        PRO
-                                    </span>
-                                ) : (
-                                    <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                                )}
-                            </button>
-
-                            {/* End Session Early Button */}
-                            <button
-                                type="button"
-                                onClick={handleEndSession}
-                                disabled={isEnding || isExpired}
-                                className="px-5 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-full border border-red-200 dark:border-red-900/60 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-                            >
-                                <span className="material-symbols-outlined text-base">stop_circle</span>
-                                <span>{isEnding ? 'Finalizing...' : 'End Session Early'}</span>
-                            </button>
-                        </div>
+                                {/* End Session Early Button */}
+                                <button
+                                    type="button"
+                                    onClick={handleEndSession}
+                                    disabled={isEnding || isExpired}
+                                    className="px-5 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-full border border-red-200 dark:border-red-900/60 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                                >
+                                    <span className="material-symbols-outlined text-base">stop_circle</span>
+                                    <span>{isEnding ? 'Finalizing...' : 'End Session Early'}</span>
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
