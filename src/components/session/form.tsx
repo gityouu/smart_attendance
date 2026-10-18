@@ -1,23 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { toast } from "sonner";
-import { getBrowserCoordinates } from "../../utils/geo";
-import { getOrCreateHardwareUUID } from "../../utils/device";
-import { createSessionApi } from "../../api/sessionApi";
+import React, { useEffect } from 'react';
 import { ExtendedFormProps } from "../../types/attendance";
-import { formatUserErrorMessage } from "../../context/createSessionErrorContext";
-import { formatTimer } from "../../utils/timerFormat";
-
-const COOLDOWN_KEY = 'formally_host_cooldown_until';
+import { formatTimer } from "../../utils/timerFormats";
+import {useSessionCreation} from "../../hooks/sessionHooks";
 
 export default function Form({ audience = 'school', onSessionCreated, onSessionReset, isSessionActive = false,
                                  triggerCooldownSeconds }: ExtendedFormProps) {
-    const [courseName, setCourseName] = useState('');
-    const [email, setEmail] = useState('');
-    const [durationMinutes, setDurationMinutes] = useState<number>(5);
-    const [gpsEnabled, setGpsEnabled] = useState(false);
-    const [strictDeviceId, setStrictDeviceId] = useState(true);
-    const [loading, setLoading] = useState(false);
-    const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
+    const {
+        courseName,
+        setCourseName,
+        email,
+        setEmail,
+        durationMinutes,
+        setDurationMinutes,
+        strictDeviceId,
+        setStrictDeviceId,
+        gpsEnabled,
+        setGpsEnabled,
+        loading,
+        cooldownSeconds,
+        setCooldownSeconds,
+        handleSubmit,
+        COOLDOWN_KEY
+    } = useSessionCreation({onSessionCreated, onSessionReset});
 
     const isCorporate = audience === 'corporate';
 
@@ -56,82 +60,6 @@ export default function Form({ audience = 'school', onSessionCreated, onSessionR
 
         return () => clearInterval(interval);
     }, [cooldownSeconds]);
-
-    const applyCooldown = (seconds: number) => {
-        setCooldownSeconds(seconds);
-        localStorage.setItem(COOLDOWN_KEY, String(Date.now() + seconds * 1000));
-    };
-
-    const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        if (cooldownSeconds > 0) return;
-
-        setLoading(true);
-
-        try {
-            let centerLat: number | null = null;
-            let centerLong: number | null = null;
-
-            if (gpsEnabled) {
-                const coords = await getBrowserCoordinates();
-                centerLat = coords.lat;
-                centerLong = coords.long;
-            }
-
-            const hostUuid = getOrCreateHardwareUUID();
-
-            const session = await createSessionApi({
-                name: courseName,
-                ad_hoc_email: email,
-                duration_minutes: durationMinutes,
-                tier: 'free',
-                host_hardware_uuid: hostUuid,
-                gps_enabled: gpsEnabled,
-                center_lat: centerLat,
-                center_long: centerLong,
-                allowed_radius_meters: 50,
-                strict_device_id: strictDeviceId,
-            });
-
-            toast.success('Session created successfully!', {
-                description: 'Your rotating dynamic QR code is now live.',
-            });
-
-            setCourseName('');
-            setEmail('');
-
-            if (onSessionCreated) {
-                onSessionCreated(session);
-            }
-        } catch (err: unknown) {
-            const apiError = err as Error & { remaining_seconds?: number; code?: string; status?: number };
-
-            if (onSessionReset) {
-                onSessionReset();
-            }
-
-            const errorMsg = apiError.message?.toLowerCase() || '';
-            const isCooldownError =
-                apiError.status === 429 ||
-                apiError.code === 'HOST_COOLDOWN_ACTIVE' ||
-                errorMsg.includes('cooldown') ||
-                errorMsg.includes('free tier limit');
-
-            if (apiError.remaining_seconds && apiError.remaining_seconds > 0) {
-                applyCooldown(apiError.remaining_seconds);
-            } else if (isCooldownError) {
-                const match = errorMsg.match(/(\d+)\s*minute/);
-                const fallbackSecs = match ? Number(match[1]) * 60 : 3600;
-                applyCooldown(fallbackSecs);
-            }
-
-            toast.error('Could not start session', {
-                description: formatUserErrorMessage(err),
-            });
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const isFormLocked = isSessionActive || cooldownSeconds > 0;
 
