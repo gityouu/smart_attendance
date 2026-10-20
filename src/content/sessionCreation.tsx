@@ -3,29 +3,21 @@ import AudienceToastTabs from "../components/session/selectTabs";
 import Form from "../components/session/form";
 import QRCode from "../components/session/qrcode";
 import SessionFooter from "../components/session/footer";
-import { CreateSessionResponse } from "../types/attendance";
 import { useNavigate } from "react-router-dom";
 import { AudienceType } from "../types/audience";
+import { useSessionCreated } from "../hooks/sessionHooks";
 
 export default function SessionCreation() {
     const navigate = useNavigate();
     const [audience, setAudience] = useState<AudienceType>('school');
-    const [createdSession, setCreatedSession] = useState<CreateSessionResponse | null>(null);
-    const [cooldownTrigger, setCooldownTrigger] = useState<number>(0);
 
-    const handleSessionCreated = (session: CreateSessionResponse) => {
-        setCreatedSession(session);
-    };
-
-    const handleSessionReset = () => {
-        setCreatedSession(null);
-    };
-
-    // When the session expires: clear the QR back to default immediately and trigger host cooldown
-    const handleSessionExpired = () => {
-        setCreatedSession(null);
-        setCooldownTrigger(3600);
-    };
+    const {
+        createdSession,
+        cooldownTrigger,
+        handleSessionCreated,
+        handleSessionReset,
+        handleSessionExpired
+    } = useSessionCreated();
 
     const isLive = Boolean(createdSession);
 
