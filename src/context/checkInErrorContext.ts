@@ -49,3 +49,39 @@ export const formatCheckInErrorMessage = (error: unknown): string => {
 
     return 'Could not verify your attendance. Please scan the QR code on the screen again.';
 };
+
+export const formatIncidentLabel = (incidentType: string): { title: string; subtitle: string } => {
+    switch (incidentType) {
+        case 'token_expired':
+            return {
+                title: 'Stale / Screenshot QR Used',
+                subtitle: 'Submitted with an expired or rotated QR token',
+            };
+        case 'already_checked_in':
+            return {
+                title: 'Duplicate ID Submission',
+                subtitle: 'Attempted to check in twice with the same ID',
+            };
+        case 'device_collision':
+        case 'proxy_detected':
+            return {
+                title: 'Proxy Device Blocked',
+                subtitle: 'Second check-in attempted from the same phone',
+            };
+        case 'out_of_bounds':
+            return {
+                title: 'Outside Geofence',
+                subtitle: 'Submitted from outside the allowed venue radius',
+            };
+        case 'location_required':
+            return {
+                title: 'GPS Permission Denied',
+                subtitle: 'Attempted check-in without location coordinates',
+            };
+        default:
+            return {
+                title: incidentType.replace(/_/g, ' '),
+                subtitle: 'Verification rule triggered',
+            };
+    }
+};
