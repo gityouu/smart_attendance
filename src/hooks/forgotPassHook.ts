@@ -7,7 +7,6 @@ export function useForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
     const [step, setStep] = useState<Step>('email');
     const [loading, setLoading] = useState(false);
 
-    // Form State
     const [email, setEmail] = useState('');
     const [resetCode, setResetCode] = useState('');
     const [resetToken, setResetToken] = useState<string | null>(null);
