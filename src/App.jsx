@@ -12,6 +12,7 @@ import NotFoundPage from "./components/404.tsx";
 import ProLogin from "./content/proLogin.tsx";
 import ProDashboard from "./content/proDashboard.tsx";
 import ProtectedRoute from "./auth/protectedRoute.tsx";
+import LiveProSession from "./content/liveProSession.tsx";
 
 function App() {
     return(
@@ -30,6 +31,7 @@ function App() {
                         <Route path="/prologin" element={<ProLogin />} />
                         <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard" element={<ProDashboard />} />
+                            <Route path="/live-session/:sessionId" element={<LiveProSession />} />
                         </Route>
                     </Routes>
                 </Router>
