@@ -35,3 +35,9 @@ export interface SavePresetModalProps {
     onClose: () => void;
     onSave: (payload: CreatePresetPayload) => Promise<void>;
 }
+
+export interface DashboardKPIStats {
+    verifiedAttendees: number;
+    completedSessions: number;
+    flaggedAttempts: number;
+}
