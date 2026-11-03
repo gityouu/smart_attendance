@@ -1,12 +1,13 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { completeFirstPasswordChangeApi } from "../api/authApi";
 import { toast } from "sonner";
-import { InstantSessionModalProps } from "../types/dashboard";
+import { DashboardKPIStats, InstantSessionModalProps } from "../types/dashboard";
 import { getBrowserCoordinates } from "../utils/geo";
 import { LaunchProSessionPayload, LiveProSessionState } from "../types/pro";
 import { createSessionApi } from "../api/sessionApi";
 import { useNavigate, useParams } from "react-router-dom";
 import { endProSessionEarlyApi, fetchLiveProSessionApi } from "../api/proSessionApi";
+import { fetchDashboardKPIsApi } from "../api/dashboardApi";
 
 export interface Props {
     isOpen: boolean;
@@ -201,4 +202,40 @@ export function useLiveStates() {
         syncLiveState,
         handleEndSession
     };
+}
+
+export function useDashboardKPIs() {
+    const [stats, setStats] = useState<DashboardKPIStats>({
+        verifiedAttendees: 0,
+        completedSessions: 0,
+        flaggedAttempts: 0,
+    });
+
+    const [loading, setLoading] = useState<boolean>(true);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadKPIs = async () => {
+            try {
+                const data = await fetchDashboardKPIsApi();
+                if (isMounted) setStats(data);
+            } catch (err: any) {
+                if (isMounted) {
+                    toast.error('Metrics Unavailable', {
+                        description: err.message || 'Could not load dashboard KPIs.',
+                    });
+                }
+            } finally {
+                if (isMounted) setLoading(false);
+            }
+        };
+
+        loadKPIs();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    return { stats, loading };
 }
